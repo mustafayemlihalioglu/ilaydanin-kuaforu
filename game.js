@@ -28,7 +28,7 @@ const palette=[['Doğal siyah','#302628'],['Koyu kahve','#563a32'],['Kestane','#
 const styleChoices=[['wave','Dalgalı'],['straight','Düz'],['curl','Kıvırcık'],['bob','Bob'],['short','Kısa'],['tousle','Dağınık']];
 const accessoryChoices=[['none','Yok'],['bow','Fiyonk'],['star','Yıldız'],['flower','Çiçek'],['clips','Toka']];
 
-function icon(key){return '<img class="product-photo" src="tools/'+key+'.webp?v=7" alt="">'}
+function icon(key){return '<img class="product-photo" src="tools/'+key+(isMakeup(key)?'.svg':'.webp')+'?v=7" alt="">'}
 
 Object.assign(tools,{
   lift:{name:'Saçı kaldır',tab:'style',tip:'Bir tutamı tut, yukarı çek ve bırak.'},
@@ -38,15 +38,17 @@ Object.assign(tools,{
   facial:{name:'Yüz maskesi',tab:'face',tip:'Alın, burun ve yanaklara ince bir kat kil maskesi sür.'},
   cotton:{name:'Temizleme pedi',tab:'face',tip:'Maskeyi küçük hareketlerle yüzden sil.'}
 });
-tools.rinse.tip='Duş başlığını saçın tamamında gezdir.';
+tools.rinse.tip='Suya tutarak saçtaki ve yüzdeki köpüğü durula.';
+tools.shampoo.tip='Saçı köpürt. Alın ve yanaklara da köpük sürebilirsin.';
 tools.mask.name='Saç maskesi';
 tools.scissors.tip='Kesik çizgiyi takip et. Tutamı ne kadar kısaltacağını dokunduğun yükseklik belirler.';
 tools.grow.tip='Kesilen tutamları tarayarak yeniden uzat.';
 tools.style.name='Düzleştirici';tools.curl.name='Maşa';
+Object.assign(tools,makeupTools);
 const groups={
  care:['shampoo','rinse','conditioner','mask','massage','towel','dryer','serum','comb'],
  style:['scissors','comb','style','curl','clip','grow','lift'],
- color:['dye','highlights','roots'],face:['facial','cotton']
+ color:['dye','highlights','roots'],face:['facial','cotton'],makeup:Object.keys(makeupTools)
 };
 const goal=(tool,text,label=tools[tool].name,extra={})=>({tool,text,label,...extra});
 const wash=i=>[
@@ -73,7 +75,7 @@ const missions=people.map((p,i)=>[
  ...(i===5?[goal('clip','Sağ üst tarafa yıldız toka takar mısın?','Yıldız toka',{accessory:'star'})]:[])
 ]);
 const SIZE=512,TILE=27,saveKey='ilaydanin-kuaforu-v7';
-const fresh=()=>({step:0,variant:'base',lengthCut:false,styleWork:null,cleaned:[],repaired:[],cleanedAll:false,repairedAll:false,coverage:[],foam:[],cream:[],wet:[],shine:[],combed:[],colors:{},lights:{},trim:[],grown:[],accessory:'none',finished:false,faceMask:[],roots:[],snips:{},massage:[],blotted:[],ready:false,free:false});
+const fresh=()=>({step:0,variant:'base',lengthCut:false,styleWork:null,cleaned:[],repaired:[],cleanedAll:false,repairedAll:false,coverage:[],foam:[],cream:[],wet:[],shine:[],combed:[],colors:{},lights:{},trim:[],grown:[],accessory:'none',finished:false,faceMask:[],faceFoam:[],makeup:{},roots:[],snips:{},massage:[],blotted:[],ready:false,free:false});
 const clean=()=>({...fresh(),free:true,cleanedAll:true,repairedAll:true});
 let data={unlocked:false,effects:true,current:0,states:[],sandbox:[],freeMode:false};
 try{
@@ -110,7 +112,7 @@ window.addEventListener('pagehide',persist);function persist(){clearTimeout(save
 let tool=null,tab='care',chosenColor=null,chosenAccessory=null,before=false,secretCount=0,secretTime=0,toastTimer,painting=false,lastPoint=null,focusedHint=false,renderScheduled=false,lastFeedback=0,loading=false,activePointer=null,hintTimer,loadVersion=0;
 const assets=new Map(),canvas=$('hairCanvas'),ctx=canvas.getContext('2d',{willReadFrequently:!window.WebGL2RenderingContext}),stage=$('stage'),layer=document.createElement('canvas');layer.width=layer.height=SIZE;const lx=layer.getContext('2d');
 function newCanvas(){const c=document.createElement('canvas');c.width=c.height=SIZE;return c}
-function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
+function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.fetchPriority='high';im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
 function assetKey(i,v='base'){return v==='base'?String(i):v+'-'+i}
 function loadAsset(i,variant='base'){
  const key=assetKey(i,variant);if(assets.has(key))return Promise.resolve(assets.get(key));
@@ -165,9 +167,9 @@ function colorLayer(a,hex,highlight){
 function clipLayer(a){lx.globalCompositeOperation='destination-in';lx.drawImage(a.softMask||a.mask,0,0);lx.globalCompositeOperation='source-over';ctx.drawImage(layer,0,0);lx.clearRect(0,0,SIZE,SIZE)}
 function brushShape(x,y,r){lx.beginPath();lx.arc(x,y,r,0,Math.PI*2);lx.fill()}
 
-function drawFoam(a,ids,cream){
+function drawFoam(a,ids,cream,face=false){
  if(!ids.length)return;lx.clearRect(0,0,SIZE,SIZE);const cache=cream?(a.creamCache??=new Map()):(a.foamCache??=new Map());
- for(let id of ids){let t=a.map.get(id);if(!t)continue;let cached=cache.get(id);if(cached){lx.drawImage(cached,t.x-32,t.y-32);continue}let sprite=document.createElement('canvas');sprite.width=sprite.height=64;let c=sprite.getContext('2d');let x0=32,y0=32;const dot=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
+ for(let id of ids){let t=face?{x:id%512,y:id>>9}:a.map.get(id);if(!t)continue;let cached=cache.get(id);if(cached){lx.drawImage(cached,t.x-32,t.y-32);continue}let sprite=document.createElement('canvas');sprite.width=sprite.height=64;let c=sprite.getContext('2d');let x0=32,y0=32;const dot=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
   if(cream){
    // Conditioner is a thin translucent emulsion along the fibers.
    // It smooths the damaged texture underneath instead of forming painted dots.
@@ -182,7 +184,10 @@ function drawFoam(a,ids,cream){
   }
   cache.set(id,sprite);lx.drawImage(sprite,t.x-32,t.y-32);
  }
- clipLayer(a)
+ if(face){
+  lx.globalCompositeOperation='destination-in';lx.drawImage(faceStencil(a).sheet,0,0);
+  lx.globalCompositeOperation='source-over';ctx.drawImage(layer,0,0);lx.clearRect(0,0,512,512)
+ }else clipLayer(a)
 }
 function drawAccessory(a,s){if(s.accessory==='none')return;const choices=a.tiles.filter(t=>t.y>55&&t.y<160&&t.x>280).sort((a,b)=>b.x-a.x);const t=choices[Math.min(3,choices.length-1)]||a.tiles[0];if(!t)return;lx.clearRect(0,0,SIZE,SIZE);lx.save();lx.translate(t.x,t.y);lx.rotate(.20);lx.shadowColor='#33242b90';lx.shadowBlur=4;lx.shadowOffsetY=2;
  if(s.accessory==='star'){lx.fillStyle='#e9bc69';lx.strokeStyle='#91652f';lx.lineWidth=1.2;lx.beginPath();for(let i=0;i<10;i++){const r=i%2?6:13,a=i*Math.PI/5-Math.PI/2;lx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}lx.closePath();lx.fill();lx.stroke()}
@@ -232,9 +237,14 @@ function targetTiles(a,k){
  return a.tiles
 }
 function threshold(k){return k==='clip'?1:k==='cotton'?1:faceTool(k)?.92:k==='roots'||k==='massage'?.96:k==='rinse'||k==='dryer'?.94:k==='serum'||k==='towel'?.87:.91}
+function residue(s){
+ return new Set([...s.foam,...s.massage,...s.cream,...s.faceFoam]).size
+}
 function fraction(a,s,k){
  if(!k||!a)return 0;
  if(s.ready&&!s.free)return 1;
+ if(isMakeup(k))return makeupFraction(s,k);
+ if(k==='rinse'&&s.rinseTotal)return clamp(1-residue(s)/s.rinseTotal,0,1);
  if(k==='scissors')return cutCount(a,s)/Math.max(1,cutTargets(a).length);
  if(k==='clip')return s.coverage.length?1:0;
  const n=targetTiles(a,k).length;
@@ -255,8 +265,8 @@ function draw(){
  if(s.blotted.length)treatment(a,s.blotted,'gloss',.63);
  drawFoam(a,s.cream,true);drawFoam(a,s.foam,false);
  if(s.massage.length){ctx.globalAlpha=.78;drawFoam(a,s.massage,false);ctx.globalAlpha=1}
- drawAccessory(a,s);cutPreview(a,s);drawFace(a,s);guides(a,s);
- if(tool==='scissors'||faceTool(tool))haltMotion();else motionCapture(a);
+ drawAccessory(a,s);cutPreview(a,s);drawMakeup(a,s);drawFace(a,s);drawFoam(a,s.faceFoam,false,true);guides(a,s);
+ if(tool==='scissors'||faceTool(tool)||isMakeup(tool))haltMotion();else motionCapture(a);
  updateProgress(a,s)
 }
 function requestDraw(){if(!renderScheduled){renderScheduled=true;requestAnimationFrame(draw)}}
@@ -323,7 +333,7 @@ function nextStep(){
  clearSelection();store();renderSpeech();requestDraw()
 }
 function completeProduct(s,a){
- if(tool==='rinse'){s.foam=[];s.massage=[];s.cream=[];s.blotted=[];s.wet=a.tiles.map(t=>t.id)}
+ if(tool==='rinse'){s.faceFoam=[];s.rinseTotal=0;s.foam=[];s.massage=[];s.cream=[];if(!s.free||s.coverage.length>=a.tiles.length*.94){s.blotted=[];s.wet=a.tiles.map(t=>t.id)}}
  if(tool==='dryer'){s.wet=[];s.blotted=[]}
  if(tool==='shampoo')s.cleanedAll=true;
  if(tool==='conditioner'||tool==='mask')s.repairedAll=true;
@@ -333,6 +343,7 @@ function completeProduct(s,a){
 function canApply(s){
  if(!tool||before||loading||s.ready)return false;
  const g=currentGoal();
+ if(isMakeup(tool))return canPaintMakeup(s);
  if(!s.free&&g?.tool!==tool){feedback('Bu işlem için başka bir araç gerekiyor. İpucuna bakabilirsin.');return false}
  if(['dye','highlights'].includes(tool)&&!chosenColor){feedback('Önce bir renk seç.');return false}
  if(g?.color&&g.color!==chosenColor){feedback('İstenen rengi paletten seç.');return false}
@@ -340,14 +351,51 @@ function canApply(s){
  if(g?.accessory&&g.accessory!==chosenAccessory){feedback('Yıldız tokayı seç.');return false}
  if(s.free&&tool==='cotton'&&!s.faceMask.length){feedback('Önce yüz maskesi uygula.');return false}
  if(s.free&&s.faceMask.length&&!faceTool(tool)){feedback('Önce temizleme pediyle maskeyi sil.');return false}
- if((shapeTools.has(tool)||tool==='scissors'||tool==='dryer'||tool==='towel')&&(s.foam.length||s.cream.length)){feedback('Önce duş başlığıyla durula.');return false}
+ if((shapeTools.has(tool)||tool==='scissors'||tool==='dryer'||tool==='towel')&&residue(s)){feedback('Önce duş başlığıyla durula.');return false}
  if((shapeTools.has(tool)||tool==='scissors')&&(s.wet.length||s.blotted.length)){feedback('Önce kurutucuyla saçını kurut.');return false}
  return true
+}
+// Water covers a wider footprint than a fingertip. Touches just outside
+// a curl still reach it, without crediting the bare face as shampooed hair.
+function washAt(p,a,s){
+ const water=tool==='rinse',short=isShort(a.i);
+ if(water&&!s.rinseTotal)s.rinseTotal=residue(s);
+ const radius=water?(short?37:46):(short?23:28);
+ const tiles=targetTiles(a,tool);
+ let changed=false,hitHair=false;
+ const reaches=t=>(t.x-p.x)**2+(t.y-p.y)**2<=radius**2;
+ if(water||hit(a,p)){
+  for(const t of tiles){
+   if(!reaches(t))continue;
+   hitHair=true;
+   if(s.coverage.includes(t.id)&&!s.free)continue;
+   add(s.coverage,t.id);applyTile(s,t,tool);changed=true
+  }
+ }
+ if(water&&s.faceFoam.length){
+  const n=s.faceFoam.length;
+  s.faceFoam=s.faceFoam.filter(id=>!reaches({x:id%512,y:id>>9}));
+  changed ||= n!==s.faceFoam.length
+ }else if(!water&&onFace(a,p)){
+  const n=s.faceFoam.length;
+  for(const t of faceStencil(a).bubbles)if((t.x-p.x)**2+(t.y-p.y)**2<22**2)add(s.faceFoam,t.id);
+  changed ||= n!==s.faceFoam.length
+ }
+ if(hitHair&&changed)kickHair(a,p,tool);
+ if(!changed)return;
+ // Catch isolated flecks at the outer silhouette after a full pass.
+ if(water&&s.rinseTotal&&residue(s)<=Math.floor(s.rinseTotal*.035)&&!s.faceFoam.length){
+  s.foam=[];s.massage=[];s.cream=[]
+ }
+ if(fraction(a,s,tool)>=1)completeProduct(s,a);
+ store();requestDraw()
 }
 function applyAt(p,a){
  const s=state();
  if(!canApply(s)||tool==='lift')return;
  if(tool==='scissors'){snip(a,s,p);return}
+ if(isMakeup(tool)){paintMakeup(a,s,p);return}
+ if(tool==='shampoo'||tool==='rinse'){washAt(p,a,s);return}
  if(faceTool(tool)){if(!onFace(a,p))return}
  else{
    if(!hit(a,p)||cutAway(a,s,p)&&tool!=='grow')return;
@@ -369,8 +417,8 @@ function applyAt(p,a){
 function renderSpeech(){
  const g=currentGoal(),s=state();
  $('speechText').textContent=before?'Bakım öncesi görünüm. Devam etmek için “Sonrası”na dokun.':
- s.free?'Bugün nasıl bir stil denemek istersin? Seçim senin.':
- !g?'Yeni görünümüme bayıldım. Teşekkür ederim!':s.ready?'Teşekkürler, çok iyi geldi.':g.text;
+ isMakeup(tool)?'Renk seç ve işaretli bölgeye dokun.':s.free?'Bugün nasıl bir stil denemek istersin? Seçim senin.':
+ !g?'İstersen makyaj da ekleyebiliriz. Sonucu görmek için bakımı bitir.':s.ready?'Teşekkürler, çok iyi geldi.':g.text;
  $('hint').hidden=before||s.ready||!g;
  $('compare').setAttribute('aria-pressed',String(before));
  $('compare').querySelector('span').textContent=before?'Sonrası':'Öncesi';
@@ -385,15 +433,15 @@ function renderStatus(){
  const completed=!g&&!s.free;
  const marker=before?glyph('compare'):s.ready||completed?glyph('check'):tool?icon(tool):glyph('touch');
  $('activeIcon').innerHTML=marker;
- $('instructionTitle').textContent=before?'Öncesi':s.ready?'Adım tamamlandı':completed?'Randevu tamamlandı':tool?tools[tool].name:'Bir araç seç';
+ $('instructionTitle').textContent=before?'Öncesi':s.ready?'Adım tamamlandı':isMakeup(tool)?tools[tool].name:completed?'Randevu tamamlandı':tool?tools[tool].name:'Bir araç seç';
  $('instructionText').textContent=before?'Sonucu görmek için karşılaştırmayı kapat.':
-  s.ready?'Hazır olduğunda onayla.':completed?'Değişimi yan yana gör.':
+  s.ready?'Hazır olduğunda onayla.':isMakeup(tool)?tools[tool].tip:completed?'Makyaj ekleyebilir veya sonucu görebilirsin.':
   cut?'Çizginin üzerinde kes. Yüksekliği sen belirle.':
   tool?tools[tool].tip:s.free?'İstediğin ürüne veya alete dokun.':'Misafirin isteğine uygun ürüne dokun.';
  $('next').hidden=before||!s.ready;
  $('next').textContent=s.step===mission().length-1?'Tamamla':'Devam et';
  $('finish').hidden=before||(!completed&&!s.free)||cut;
- $('workMeter').hidden=before||s.ready||!tool||tool==='lift'||completed;
+ $('workMeter').hidden=before||s.ready||!tool||tool==='lift'||completed||isMakeup(tool);
  if(!loading&&getAsset())updateProgress(getAsset(),s)
 }
 
@@ -405,12 +453,15 @@ function updateProgress(a,s){
  const meter=$('workMeter');
  meter.querySelector('i').style.width=ratio*100+'%';
  meter.querySelector('span').textContent=cut?cutCount(a,s)+' / '+cutTargets(a).length:'%'+Math.round(100*ratio);
+ if(tool==='rinse'&&s.rinseTotal&&!s.ready&&!before){
+  $('instructionText').textContent=s.faceFoam.length?'Yüzdeki köpüğü de durula.':'Kalan ürünü suyla temizle.'
+ }
  if(cut){
   const snips=locksFor(a).filter(t=>t.side===zone),here=snips.filter(t=>s.snips[t.id]!=null).length;
   const ok=s.free?Object.keys(s.snips).length>0:ratio>=1&&g?.tool==='scissors';
   $('next').hidden=before||!ok;
   $('next').textContent='Kesimi bitir';
-  $('instructionText').textContent=ok?'Kesimi kontrol et, istersen son tutamı geri al.':here===snips.length?'Diğer bölgeyi seçip kesime devam et.':'Çizgiden kes. '+here+' / '+snips.length+' tutam tamam.';
+  $('instructionText').textContent=ok?'Kesimi kontrol et, istersen son tutamı geri al.':here===snips.length?'Diğer bölgeyi seçip kesime devam et.':'Çizgide kaydır. '+here+' / '+snips.length+' tutam tamam.';
   document.querySelectorAll('[data-zone]').forEach(b=>{
    const idx=+b.dataset.zone,tt=locksFor(a).filter(t=>t.side===idx);
    b.textContent=sections(a.i)[idx]+(tt.length&&tt.every(t=>s.snips[t.id]!=null)?' ✓':'')
@@ -431,6 +482,7 @@ function renderOptions(){
  if(tool==='scissors'){
   h='<div class="cut-controls">'+sections(data.current).map((n,i)=>'<button class="'+(i===zone?'selected':'')+'" data-zone="'+i+'" aria-pressed="'+(i===zone)+'">'+n+'</button>').join('')+'</div><button id="undo" '+(!historyCuts.length?'disabled':'')+'>'+glyph('reset')+'Geri al</button>'
  }
+ if(isMakeup(tool))h=makeupOptions(tool,state());
  $('options').innerHTML=h
 }
 function renderTools(){
@@ -439,31 +491,40 @@ function renderTools(){
  renderOptions();renderStatus();setCamera()
 }
 function clearSelection(){
- if(state().free){state().coverage=[];state().styleWork=null}
+ if(state().free){state().coverage=[];state().styleWork=null;state().rinseTotal=0}
  tool=null;chosenColor=null;chosenAccessory=null;focusedHint=false;before=false;
  painting=false;lastPoint=null;activePointer=null;grabRelease();closeUp=true;zone=0;
  $('cursorTool').style.display='none';$('toast').classList.remove('show');
  renderTools();renderSpeech();requestDraw()
 }
 function chooseTool(k){
+ if(activePointer!=null)return;
  const s=state(),g=currentGoal();
  if(before){feedback('Önce Sonrası düğmesine dokun.');return}
- if(s.ready||(!s.free&&!g)){feedback(s.ready?'Önce mevcut adımı onayla.':'Yeni işlemler için Serbest stil’i seç.');return}
- if(!s.free&&g?.tool!==k&&k!=='lift'){feedback('Misafirin başka bir isteği var. Bu aracı Serbest stil’de deneyebilirsin.');return}
+ if(isMakeup(k)&&!s.free&&g){feedback('Makyajı randevu sonunda veya Serbest stil’de yapabilirsin.');return}
+ if(s.ready||(!s.free&&!g&&!isMakeup(k))){feedback(s.ready?'Önce mevcut adımı onayla.':'Yeni işlemler için Serbest stil’i seç.');return}
+ if(!s.free&&g?.tool!==k&&k!=='lift'&&!isMakeup(k)){feedback('Misafirin başka bir isteği var. Bu aracı Serbest stil’de deneyebilirsin.');return}
  if(tool===k){clearSelection();return}
- if(s.free){s.coverage=[];s.styleWork=null}
+ if(s.free){s.coverage=[];s.styleWork=null;s.rinseTotal=0}
+ if(k==='rinse'&&!s.rinseTotal)s.rinseTotal=residue(s);
  focusedHint=false;haltMotion();zone=0;closeUp=true;chosenColor=null;chosenAccessory=null;
- tool=k;if(!groups[tab].includes(k))tab=tools[k].tab;historyCuts=s.snipOrder??=Object.keys(s.snips).map(Number);
+ tool=k;if(isMakeup(k))chooseMakeup(k,s);if(!groups[tab].includes(k))tab=tools[k].tab;historyCuts=s.snipOrder??=Object.keys(s.snips).map(Number);
  if(shapeTools.has(k))loadAsset(data.current,shapeTarget(s,k)).then(requestDraw).catch(()=>notify('Model yüklenemedi.'));
  if(k==='scissors')loadEnds();
- $('toast').classList.remove('show');renderTools();requestDraw()
+ $('toast').classList.remove('show');renderTools();renderSpeech();requestDraw()
 }
 function loadEnds(){
- const i=data.current,v=state().variant.includes('straight')?'cutstraight':'cut';
- if(!isShort(i)&&i!==2)return loadAsset(i,v).then(()=>requestDraw()).catch(()=>notify('Kesim görseli yüklenemedi.'))
+ const a=getAsset();
+ if(!a||isShort(a.i)||a.i===2||a.ends)return;
+ const v=a.variant.includes('straight')?'cutstraight':'cut';
+ return a.loadingEnds??=loadImage('portraits/'+v+'-'+a.i+'.webp').then(im=>{
+  a.ends={im:withStudio(im,a.i)};
+  if(a===getAsset()&&Object.keys(state().snips).length)requestDraw()
+ }).catch(()=>{a.loadingEnds=null})
 }
 async function showPerson(){
  const version=++loadVersion;
+ $('loadStatus').hidden=false;$('loadStatus').textContent='Portre hazırlanıyor…';$('loadStatus').disabled=true;
  haltMotion();motion.person=null;loading=true;tab='care';
  let i=data.current,variant=state().variant||'base';
  for(const key of assets.keys())if(key!==String(i)&&!key.endsWith('-'+i))assets.delete(key);
@@ -472,24 +533,27 @@ async function showPerson(){
  $('customerName').textContent=person().name;
  historyCuts=[];clearSelection();renderClients();
  try{
-   await Promise.all([loadAsset(i,variant),loadAsset(i),Object.keys(state().snips).length?loadEnds():null]);
+   await Promise.all([loadAsset(i,variant),loadAsset(i)]);
    if(version!==loadVersion)return;
-   loading=false;setCamera();requestDraw()
- }catch(e){if(version===loadVersion){loading=false;notify('Portre yüklenemedi. Tekrar dene.')}console.error(e)}
+   $('loadStatus').hidden=true;loading=false;loadEnds();setCamera();requestDraw()
+ }catch(e){if(version===loadVersion){loading=false;$('loadStatus').disabled=false;$('loadStatus').textContent='Yüklenemedi · Tekrar dene'}console.error(e)}
 }
 function select(i){
  if(people[i].secret&&!data.unlocked){notify('Bu VIP misafir henüz kilitli.');return}
  data.current=i;store();showPerson()
 }
 
+$('loadStatus').onclick=showPerson;
 $('clientList').onclick=e=>{const b=e.target.closest('[data-person]');if(b)select(+b.dataset.person)};
 $('toolTabs').onclick=e=>{
  const b=e.target.closest('[data-tab]');if(!b||tab===b.dataset.tab)return;
  tab=b.dataset.tab;clearSelection()
 };
 $('toolGrid').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)chooseTool(b.dataset.tool)};
+$('options').addEventListener('input',updateStrength);
 $('options').onclick=e=>{
  const b=e.target.closest('button');if(!b||before)return;
+ if(isMakeup(tool)){adjustMakeup(b);return}
  if(b.id==='undo'){undoSnip();return}
  if(b.dataset.color)chosenColor=b.dataset.color;
  if(b.dataset.accessory)chosenAccessory=b.dataset.accessory;
@@ -525,7 +589,9 @@ $('doReset').onclick=()=>{
 };
 function cursor(p,e){
  const c=$('cursorTool');
- c.style.display=painting&&tool!=='lift'&&e.pointerType!=='touch'?'block':'none';
+ c.style.display=painting&&tool!=='lift'?'block':'none';
+ c.classList.toggle('finger',e.pointerType==='touch');
+ c.classList.toggle('water',tool==='rinse');
  c.classList.toggle('cut',tool==='scissors');
  if(tool==='scissors'&&!c.firstChild)c.innerHTML=icon(tool);else if(tool!=='scissors')c.replaceChildren();
  c.style.left=p.screenX+'px';c.style.top=p.screenY+'px'
@@ -536,12 +602,12 @@ stage.addEventListener('pointerdown',e=>{
  if(!tool){feedback(state().ready?'Devam et düğmesine dokun.':'Önce bir ürün veya alet seç.');return}
  if(state().ready||!getAsset())return;
  e.preventDefault();try{stage.setPointerCapture(e.pointerId)}catch(_){}
- activePointer=e.pointerId;painting=true;lastPoint=point(e);
+ strokeCuts.clear();activePointer=e.pointerId;painting=true;lastPoint=point(e);
  const p=lastPoint;
  if(tool==='lift')grabStart(getAsset(),p);else applyAt(p,getAsset());
  cursor(p,e)
 });
-stage.addEventListener('pointermove',e=>{
+function continueStroke(e){
  if(e.pointerId!==activePointer||!painting||!lastPoint||before||loading||!tool)return;
  const p=point(e),a=getAsset();if(!a)return;
  if(tool==='lift'){grabMove(p);return}
@@ -549,21 +615,32 @@ stage.addEventListener('pointermove',e=>{
  const o=lastPoint,d=Math.hypot(p.x-o.x,p.y-o.y);if(d<3)return;
  const steps=Math.min(84,Math.ceil(d/(faceTool(tool)||tool==='scissors'?5:9)));
  for(let i=1;i<=steps&&painting&&tool;i++){
-   const f=i/steps,q={x:o.x+(p.x-o.x)*f,y:o.y+(p.y-o.y)*f,screenX:p.screenX,screenY:p.screenY};
+   const f=i/steps,q={x:o.x+(p.x-o.x)*f,y:o.y+(p.y-o.y)*f,screenX:o.screenX+(p.screenX-o.screenX)*f,screenY:o.screenY+(p.screenY-o.screenY)*f};
    applyAt(q,a);lastPoint=q
  }
-});
+}
+stage.addEventListener('pointermove',continueStroke);
 function endStroke(e){
+ if(e.type==='pointerup')continueStroke(e);
  if(e.pointerId!==activePointer)return;
  grabRelease();painting=false;activePointer=null;lastPoint=null;$('cursorTool').style.display='none';store()
 }
 for(let evt of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(evt,endStroke);
+function cancelGesture(){
+ buttonTouch=null;
+ if(activePointer!=null)endStroke({pointerId:activePointer})
+}
+window.addEventListener('blur',cancelGesture);
+window.addEventListener('resize',cancelGesture);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelGesture()});
 stage.addEventListener('keydown',e=>{
  if(!['Enter',' '].includes(e.key)||e.repeat)return;
  e.preventDefault();const a=getAsset(),s=state();
  if(!a||before||loading||!tool||tool==='lift'||s.ready)return;
+ if(isMakeup(tool)){const t=makeupTargets(a,tool).find(t=>!s.makeup[tool]?.[t.id])||makeupTargets(a,tool)[0];applyAt(t,a);return}
+ if(tool==='rinse'&&residue(s)){const t=remainingSoap(a,s)[0];if(t)applyAt(t,a);return}
  if(tool==='scissors'){
-  const t=locksFor(a).find(t=>t.side===zone&&s.snips[t.id]==null);
+  strokeCuts.clear();const t=locksFor(a).find(t=>t.side===zone&&s.snips[t.id]==null);
   if(t){const r=canvas.getBoundingClientRect(),b=stage.getBoundingClientRect();snip(a,s,{...t,screenX:r.left-b.left+t.x*r.width/512,screenY:r.top-b.top+t.y*r.height/512})}
   return
  }
@@ -573,6 +650,7 @@ stage.addEventListener('keydown',e=>{
 });
 $('finish').onclick=()=>{
  if(loading||!getAsset()||currentGoal()||before)return;
+ if(residue(state())){notify('Önce duş başlığıyla köpüğü durula.');return}
  if(state().faceMask.length){notify('Önce maskeyi temizleme pediyle sil.');return}
  state().finished=true;focusedHint=false;store();haltMotion();draw();
  $('resultTitle').textContent='Eline sağlık!';
@@ -602,7 +680,7 @@ let buttonTouch=null;
 document.addEventListener('touchstart',e=>{
  const b=e.target.closest('button');
  buttonTouch=null;
- if(!b||b.disabled||e.touches.length!==1||b.closest('dialog'))return;
+ if(!b||b.disabled||e.touches.length!==1||b.closest('dialog')||activePointer!=null)return;
  const t=e.touches[0];buttonTouch={b,id:t.identifier,x:t.clientX,y:t.clientY}
 },{passive:true});
 document.addEventListener('touchcancel',()=>{buttonTouch=null},{passive:true});

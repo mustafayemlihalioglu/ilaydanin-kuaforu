@@ -326,3 +326,54 @@ body.immersive{--max:1550px;--gap:10px;--head:62px}
 @media(max-width:714px){
  .desk:has(#next:not([hidden])) #instructions{position:sticky;top:8px;z-index:10}
 }
+
+/* Keep the guides clear of the player's finger and the zoom switch. */
+#mirror.crown #zoom,#mirror.crown #zoomLabel{top:auto;bottom:12px}
+#cursorTool.finger{width:48px;height:48px;border:1.6px solid #fff9e9;box-shadow:0 0 0 1px #52334355}
+#cursorTool.finger.cut{width:36px;height:36px;transform:translate(-50%,-50%)}
+#cursorTool.finger.cut img{position:absolute;width:52px;height:52px;bottom:25px;left:18px}
+#cursorTool.water{background:radial-gradient(transparent 40%,#abebff70);border:2px solid #c6f4ff}
+#toolTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#toolTabs button{font-size:clamp(.77rem,1.13vw,.9rem);min-width:0}
+#toolGrid:has([data-tool=lipstick]){grid-template-columns:repeat(4,minmax(0,1fr))}
+.tool[data-tool=shadow]{--tint:#f0ebfa}
+.tool[data-tool=liner]{--tint:#f7eee2}
+.tool[data-tool=blush]{--tint:#fbe4dd}
+.tones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.tones .swatch{min-width:0}
+.tones i{background:linear-gradient(150deg,#fff4,transparent 56%,#44132621),var(--c)}
+.density{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:.81rem;font-weight:700;color:var(--sub)}
+.density input{width:100%;flex:1;min-width:50px;height:42px;accent-color:var(--wine);margin:0;touch-action:none}
+.density output{display:inline-block;color:var(--wine);min-width:40px}
+#erase{border:1px solid var(--line);font-size:.85rem;color:var(--wine)}
+@media(orientation:portrait) and (min-width:715px){
+ .desk:has(.cosmetics) .tray{grid-template-columns:minmax(0,1fr) minmax(312px,1fr)}
+ .desk:has(.cosmetics) .tools-head{display:none}
+ .desk:has(.cosmetics) #toolTabs{grid-column:1/-1}
+ .desk:has(.cosmetics) #toolGrid{grid-column:1}
+ .desk:has(.cosmetics) #options{grid-column:2}
+ .desk:has(.cosmetics) .tool img{max-height:58px}
+ .desk:has(.cosmetics) .tool b{font-size:.74rem}
+}
+@media(orientation:landscape) and (min-width:715px) and (max-height:770px){
+ .desk:has(.cut-controls) .tool img,.desk:has(.cosmetics) .tool img{height:clamp(38px,calc((100dvh - 590px)/2),75px)}
+ .desk:has(.cut-controls) #options{margin-top:7px}
+ .desk:has(.cut-controls) #instructions{min-height:78px}
+}
+@media(max-width:900px) and (orientation:landscape){
+ #toolTabs button{font-size:.73rem}
+ .density{gap:4px;font-size:.72rem}
+ .density output{display:block}
+}
+@media(max-width:714px){
+ .tones .swatch{min-height:44px}
+ .density{margin-top:0;gap:4px}
+ .cosmetics{padding:0 3px}
+}
+#loadStatus{position:absolute;z-index:6;top:50%;left:50%;transform:translate(-50%,-50%);background:#fffaf8f2;min-width:178px;white-space:nowrap;color:var(--wine);opacity:1;box-shadow:var(--shadow);padding-inline:18px;border-radius:30px}
+#loadStatus:disabled{pointer-events:none}
+#cursorTool.water:before,#cursorTool.water:after{content:"";position:absolute;width:4px;height:8px;border-radius:55% 55% 75% 75%;top:72%;left:12%;background:#e8fcffe6;box-shadow:12px 7px #aff3ffcc,26px 0 #fff9,6px 16px #cde5ffcc;animation:drops .43s infinite ease-in}
+#cursorTool.water:after{animation-delay:-.22s;left:20%}
+@keyframes drops{to{transform:translateY(17px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#cursorTool.water:after,#cursorTool.water:before{animation:none}}
+body:has(#effectsToggle[aria-checked=false]) #cursorTool.water:before,body:has(#effectsToggle[aria-checked=false]) #cursorTool.water:after{display:none}

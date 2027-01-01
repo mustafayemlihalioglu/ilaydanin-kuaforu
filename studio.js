@@ -48,7 +48,7 @@ function faceStencil(a){
    d[i]=172*v;d[i+1]=203*v;d[i+2]=172*v;d[i+3]=pixels[i+3]*.89;
  }
  c.putImageData(tex,0,0);
- return a.face={sheet,pixels,targets}
+ return a.face={sheet,pixels,targets,bubbles:targets.filter(t=>t.x%18===2&&t.y%18===6)}
 }
 function drawFace(a,s){
  if(!s.faceMask.length)return;
@@ -72,6 +72,7 @@ function drawRoots(a,s){
 // Cut data holds the actual depth of every snip. The camera and input use
 // the same coordinates even while the browser or tablet changes orientation.
 let zone=0,closeUp=true,historyCuts=[];
+const strokeCuts=new Set();
 function sections(i){return isShort(i)?['Tepe']:['Sol uç','Sağ uç','Tepe']}
 function locksFor(a){
  if(a.locks)return a.locks;
@@ -108,7 +109,7 @@ function cutCount(a,s){return cutTargets(a).filter(t=>s.snips[t.id]!=null).lengt
 function cutPreview(a,s){
  if(!Object.keys(s.snips).length)return;
  const locks=locksFor(a),short=isShort(a.i);
- const dst=cachedAsset(a.i,a.variant.includes('straight')?'cutstraight':'cut');
+ const dst=a.ends;
  // Crop the crown and bob along a piecewise smooth contour. The lower layers
  // of long hair reveal the photographed cape and the newly exposed ends.
  const snapshot=a.clipBase??=newCanvas(),x=snapshot.getContext('2d');
@@ -134,55 +135,75 @@ function cutPreview(a,s){
      const k=clamp((j-t.lo)/t.w,0,1),offset=d+(k<.5?dl-d:dr-d)*Math.abs(k-.5);
      if(t.top){
        const end=short?96:75,shift=Math.round(((short?5:2)+offset*(short?17:8))*Math.min(1,(j- L+1)/(first?14:1),(R-j)/(last?14:1)));
-       ctx.drawImage(snapshot,j,0,1,3,j,0,1,shift);
-       ctx.drawImage(snapshot,j,0,1,end,j,shift,1,end-shift);
+       const start=clamp(t.edge-18,4,end-shift-6);
+       ctx.drawImage(snapshot,j,start,1,end-start,j,start+shift,1,end-start-shift);
+       ctx.drawImage(snapshot,j,3,1,Math.max(1,start-3),j,3,1,start+shift-3);
      }else if(t.bob){
        const shift=Math.round((5+offset*22)*Math.min(1,Math.max(0,j-328)/22+Number(j<256),Math.max(0,207-j)/18+Number(j>256)));
        ctx.drawImage(snapshot,j,260,1,100,j,260,1,100-shift);
        ctx.drawImage(snapshot,j,360,1,5,j,360-shift,1,shift)
-     }else if(dst){
+     }else{
        // Reveal the cape at its original coordinates. Taper the last fibres
        // around the line the player actually drew, preserving their chosen dye.
-       const rough=4*(rng(j+36)-.5)+2*Math.sin(j*.45);
+       const fibre=rng(j+36);
+       const rough=4*(fibre-.5)+2.6*Math.sin(j*.19)+1.7*Math.sin(j*.66)+6*fibre**6;
        const y0=Math.round(493-offset*68+rough);
+       if(!dst){
+        // Use the centre of the cape until the full plate arrives.
+        ctx.drawImage(snapshot,243+j%36, y0,1,512-y0,j,y0,1,512-y0);
+        continue
+       }
        ctx.drawImage(dst.im,j,y0,1,512-y0,j,y0,1,512-y0);
-       ctx.globalAlpha=.28;ctx.drawImage(dst.im,j,y0-3,1,3,j,y0-3,1,3);
-       ctx.globalAlpha=.62;ctx.drawImage(dst.im,j,y0-1,1,1,j,y0-1,1,1);
+       ctx.globalAlpha=.25;ctx.drawImage(dst.im,j,y0-4,1,4,j,y0-4,1,4);
+       ctx.globalAlpha=.55;ctx.drawImage(dst.im,j,y0-2,1,2,j,y0-2,1,2);
        ctx.globalAlpha=1;
+       if(a.matte[Math.min(511,y0-6)*512+j]>110){
+        ctx.fillStyle='#280c2436';ctx.fillRect(j,y0,1,3);
+        ctx.fillStyle='#280c2418';ctx.fillRect(j,y0+3,1,5)
+       }
      }
    }
  }
 }
 function setCamera(){
- const a=getAsset(),cut=tool==='scissors'&&!before,face=faceTool(tool)&&!before;
+ const a=getAsset(),cut=tool==='scissors'&&!before,face=(faceTool(tool)||isMakeup(tool))&&!before;
+ $('mirror').classList.toggle('crown',cut&&(isShort(data.current)||zone===2));
  let scale=1,x=256,y=256;
  if(cut&&a&&closeUp){
    const top=isShort(a.i)||zone===2;
    scale=top?1.84:a.i===2?2.45:2.02;
    x=top?268:zone===0?134:382;
    y=top?53:a.i===2?307:442;
- }else if(face&&closeUp){scale=1.55;x=266;y=212}
+ }else if(face&&closeUp){scale=isMakeup(tool)?2.12:1.55;x=266;y=isMakeup(tool)?227:212}
  const X=clamp(256-x*scale,512*(1-scale),0),Y=clamp(256-y*scale,512*(1-scale),0);
  $('portrait').style.transform='translate('+X/5.12+'%,'+Y/5.12+'%) scale('+scale+')';
  $('zoom').hidden=$('zoomLabel').hidden=!(cut||face);
- $('zoomLabel').textContent=(cut?sections(data.current)[zone]:'Yüz bakımı')+' · '+Number(scale.toFixed(1)).toLocaleString('tr-TR')+'×';
+ $('zoomLabel').textContent=(cut?sections(data.current)[zone]:isMakeup(tool)?'Makyaj':'Yüz bakımı')+' · '+Number(scale.toFixed(1)).toLocaleString('tr-TR')+'×';
  $('zoom').setAttribute('aria-pressed',String(closeUp))
 }
 function snip(a,s,p){
- const target=locksFor(a).find(t=>t.side===zone&&p.x>=t.lo&&p.x<t.lo+t.w&&Math.abs(p.y-t.y)<=t.band);
- if(!target||(!target.top&&!target.bob&&!cachedAsset(a.i,a.variant.includes('straight')?'cutstraight':'cut')))return;
+ const targets=locksFor(a).filter(t=>t.side===zone);
+ const target=targets.find((t,i)=>p.x>=t.lo-(i===0?9:0)&&p.x<t.lo+t.w+(i===targets.length-1?9:0)&&Math.abs(p.y-t.y)<=t.band+(t.top?19:8));
+ if(!target)return;
  const id=target.id;
- if(s.snips[id]!=null)return;
+ if(painting&&strokeCuts.has(id))return;
+ if(painting)strokeCuts.add(id);
  const depth=clamp(.5+(p.y-target.y)*(target.top?1:-1)/(target.band*2),0,1);
- if(historyCuts!==s.snipOrder)historyCuts=s.snipOrder??=Object.keys(s.snips).map(Number);historyCuts.push(id);s.snips[id]=depth;
+ if(historyCuts!==s.snipOrder)historyCuts=s.snipOrder??=Object.keys(s.snips).map(Number);const previous=s.snips[id];
+ if(previous!=null&&depth<=previous+.035)return;
+ historyCuts.push({id,previous});s.snips[id]=depth;
  if(data.effects&&!reducedMotion.matches)dropLock(a,p);
  $('undo').disabled=false;
  store();requestDraw()
 }
 function undoSnip(){
- const s=state(),id=historyCuts.pop();
- if(id==null)return;
- delete s.snips[id];$('undo').disabled=!historyCuts.length;
+ const s=state(),entry=historyCuts.pop();
+ if(entry==null)return;
+ const {id,previous}=typeof entry==='number'?{id:entry}:entry;
+ if(previous==null)delete s.snips[id];else s.snips[id]=previous;
+ const lock=locksFor(getAsset()).find(t=>t.id===id);
+ if(lock&&zone!==lock.side){zone=lock.side;setCamera();renderOptions()}
+ $('undo').disabled=!historyCuts.length;
  store();requestDraw()
 }
 function dropLock(a,p){
@@ -193,6 +214,10 @@ function dropLock(a,p){
  $('particles').append(el);
  el.animate([{transform:'translate(-50%,0) rotate(0deg)'},{transform:'translate('+Math.round(Math.random()*56-28)+'px,125px) rotate(80deg)',opacity:0}],{duration:610,easing:'ease-in'}).onfinish=()=>el.remove()
 }
+function remainingSoap(a,s){
+ const ids=new Set([...s.foam,...s.cream,...s.massage]);
+ return [...a.tiles.filter(t=>ids.has(t.id)),...s.faceFoam.map(id=>({x:id%512,y:id>>9,id}))]
+}
 function guides(a,s){
  const c=$('guides').getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,512,512);
  if(before)return;
@@ -202,12 +227,18 @@ function guides(a,s){
    const done=s.snips[t.id]!=null;
    c.fillStyle=done?'#125341d9':'#351c3299';c.strokeStyle=done?'#b3ffe2':'#ffefc7';
    const w=t.w-1;
+   const y=done?t.y+(s.snips[t.id]-.5)*(t.top?1:-1)*2*t.band:t.y;
    if(!done){c.fillStyle='#ffd3970c';c.fillRect(t.lo,t.y-t.band,t.w,t.band*2)}
-   c.beginPath();c.moveTo(t.lo+1,t.y);c.lineTo(t.lo+w-1,t.y);
+   c.beginPath();c.moveTo(t.lo+1,y);c.lineTo(t.lo+w-1,y);
    c.lineWidth=2.7;c.strokeStyle='#33152a99';c.stroke();
    c.lineWidth=1.4;c.strokeStyle=done?'#93f8c9':'#fff3d2';c.stroke();
-   if(done){c.fillStyle='#205248c4';c.beginPath();c.arc(t.x,t.y-6,3.3,0,7);c.fill();c.beginPath();c.moveTo(t.x-1.7,t.y-6);c.lineTo(t.x-.3,t.y-4.7);c.lineTo(t.x+2,t.y-7.2);c.lineWidth=1;c.stroke()}
+   if(done){c.fillStyle='#205248c4';c.beginPath();c.arc(t.x,y-6,3.3,0,7);c.fill();c.beginPath();c.moveTo(t.x-1.7,y-6);c.lineTo(t.x-.3,y-4.7);c.lineTo(t.x+2,y-7.2);c.lineWidth=1;c.stroke()}
   }
+ }else if(isMakeup(tool)){
+  makeupGuides(c,a,s)
+ }else if(tool==='rinse'&&s.rinseTotal&&residue(s)&&(focusedHint||residue(s)<=Math.max(8,s.rinseTotal*.2))){
+  c.lineWidth=1.45;c.strokeStyle='#ecfdff';c.shadowColor='#12384f';c.shadowBlur=4;
+  for(const t of remainingSoap(a,s)){c.beginPath();c.arc(t.x,t.y,5,0,7);c.stroke()}
  }else if(focusedHint||tool==='roots'||tool==='massage'){
   const g=currentGoal(),k=focusedHint&&g?g.tool:tool;
   if(!k||k==='scissors'||k==='lift')return;
