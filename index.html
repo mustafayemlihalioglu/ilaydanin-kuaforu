@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#fcecf2"><meta name="description" content="Yıpranmış saçlara bakım yap, şekil ver ve değişimi gör.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='27' font-size='30' fill='%23ce6798'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
 <title>İlayda’nın Kuaförü · Kuaför Oyunu</title>
-<link rel="preload" as="image" href="portraits/0.webp">
+<link rel="preload" as="script" href="kit.js?v=81">
 <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
@@ -57,13 +57,14 @@
 </main>
 <dialog id="planModal" class="dialog"><form method="dialog" class="modal-head"><h2>İşlemler</h2><button aria-label="Kapat" data-symbol="close"></button></form><ol id="list"></ol></dialog>
 <dialog id="resetModal" class="dialog"><form method="dialog" class="modal-head"><h2>Baştan başla</h2><button aria-label="Kapat" data-symbol="close"></button></form><p id="resetInfo"></p><div class="result-actions"><button id="cancelReset">Vazgeç</button><button id="doReset" class="primary">Sıfırla</button></div></dialog>
-<dialog id="settingsModal" class="dialog"><form method="dialog" class="modal-head"><div><p class="eyebrow">SALON</p><h2>Ayarlar</h2></div><button class="icon-btn close" aria-label="Kapat">×</button></form><div class="setting-row"><div><b>Görsel efektler</b><p>Saç hareketi, su, köpük ve parlama efektleri</p></div><button id="effectsToggle" class="switch" role="switch" aria-checked="true" aria-label="Görsel efektler"><i></i></button></div><div class="setting-row"><div><b>Tam ekran</b><p>Daha geniş bir çalışma alanı</p></div><button class="small-btn" id="fullFromSettings">Aç</button></div><div id="secretUnlocked" class="setting-row hidden"><div><b>Gizli misafirler</b><p>İkiniz de salonun VIP müşterisisiniz.</p></div><button id="relock" class="small-btn">Kilitle</button></div><p class="settings-footer">İlayda’nın Kuaförü · v8.0 <button type="button" id="secret" aria-label="Salon logosu">∞</button></p></dialog>
+<dialog id="settingsModal" class="dialog"><form method="dialog" class="modal-head"><div><p class="eyebrow">SALON</p><h2>Ayarlar</h2></div><button class="icon-btn close" aria-label="Kapat">×</button></form><div class="setting-row"><div><b>Görsel efektler</b><p>Saç hareketi, su, köpük ve parlama efektleri</p></div><button id="effectsToggle" class="switch" role="switch" aria-checked="true" aria-label="Görsel efektler"><i></i></button></div><div class="setting-row"><div><b>Tam ekran</b><p>Daha geniş bir çalışma alanı</p></div><button class="small-btn" id="fullFromSettings">Aç</button></div><div id="secretUnlocked" class="setting-row hidden"><div><b>Gizli misafirler</b><p>İkiniz de salonun VIP müşterisisiniz.</p></div><button id="relock" class="small-btn">Kilitle</button></div><p class="settings-footer">İlayda’nın Kuaförü · v8.1 <button type="button" id="secret" aria-label="Salon logosu">∞</button></p></dialog>
 <dialog id="resultModal" class="dialog result"><form method="dialog" class="modal-head"><div><p class="eyebrow">SALON SONUCU</p><h2 id="resultTitle">Muhteşem!</h2></div><button class="icon-btn close" aria-label="Kapat">×</button></form><div id="resultPortrait" class="result-avatar"></div><p id="resultText"></p><div class="result-actions"><button id="keepStyling" class="small-btn">Stile dön</button><button id="nextCustomer" class="finish-btn">Sonraki müşteri</button></div></dialog>
 
+<script src="kit.js?v=81" defer></script>
 <script src="care.js?v=8" defer></script>
 <script src="locks.js?v=8" defer></script>
 <script src="studio.js?v=8" defer></script>
 <script src="makeup.js?v=8" defer></script>
-<script src="game.js?v=8" defer></script>
+<script src="game.js?v=81" defer></script>
 </body>
 </html>

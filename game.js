@@ -28,7 +28,11 @@ const palette=[['Doğal siyah','#302628'],['Koyu kahve','#563a32'],['Kestane','#
 const styleChoices=[['wave','Dalgalı'],['straight','Düz'],['curl','Kıvırcık'],['bob','Bob'],['short','Kısa'],['tousle','Dağınık']];
 const accessoryChoices=[['none','Yok'],['bow','Fiyonk'],['star','Yıldız'],['flower','Çiçek'],['clips','Toka']];
 
-function icon(key){return '<img class="product-photo" src="tools/'+key+(isMakeup(key)?'.svg':'.webp')+'?v=7" alt="">'}
+const imagePath=path=>window.salonImage?.(path)??path;
+function icon(key){
+ const src=imagePath('tools/'+key+(isMakeup(key)?'.svg':'.webp'));
+ return '<img class="product-photo" src="'+src+'" alt="">'
+}
 
 Object.assign(tools,{
   lift:{name:'Saçı kaldır',tab:'style',tip:'Bir tutamı tut, yukarı çek ve bırak.'},
@@ -112,7 +116,7 @@ window.addEventListener('pagehide',persist);function persist(){clearTimeout(save
 let tool=null,tab='care',chosenColor=null,chosenAccessory=null,before=false,secretCount=0,secretTime=0,toastTimer,painting=false,lastPoint=null,focusedHint=false,renderScheduled=false,lastFeedback=0,loading=false,activePointer=null,hintTimer,loadVersion=0;
 const assets=new Map(),canvas=$('hairCanvas'),ctx=canvas.getContext('2d',{willReadFrequently:!window.WebGL2RenderingContext}),stage=$('stage'),layer=document.createElement('canvas');layer.width=layer.height=SIZE;const lx=layer.getContext('2d');
 function newCanvas(){const c=document.createElement('canvas');c.width=c.height=SIZE;return c}
-function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.fetchPriority='high';im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
+function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.fetchPriority='high';im.onload=()=>resolve(im);im.onerror=reject;im.src=imagePath(src)})}
 function assetKey(i,v='base'){return v==='base'?String(i):v+'-'+i}
 function loadAsset(i,variant='base'){
  const key=assetKey(i,variant);if(assets.has(key))return Promise.resolve(assets.get(key));
@@ -472,7 +476,7 @@ function renderClients(){
  $('clientList').innerHTML=people.map((p,i)=>{
    const locked=p.secret&&!data.unlocked,active=i===data.current;
    return '<button class="client '+(active?'active ':'')+(locked?'locked':'')+'" data-person="'+i+'" aria-pressed="'+active+'"><span class="mini-avatar">'+
-    (locked?glyph('lock'):'<img src="portraits/'+i+'.webp" alt="">')+'</span>'+(locked?'VIP '+(i-3):p.name)+'</button>'
+    (locked?glyph('lock'):'<img src="'+imagePath('portraits/'+i+'.webp')+'" alt="">')+'</span>'+(locked?'VIP '+(i-3):p.name)+'</button>'
  }).join('')
 }
 function renderOptions(){
